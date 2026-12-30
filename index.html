@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shop support agent</title>
+<meta name="claude:search" content="A demo of an AI customer support agent for a small online shop with made-up orders. You write as a customer, watch each tool the agent uses, and approve or decline refunds as the shop owner. A blue and white app with a chat, an activity list, an order table and a set of test chats. Also: support chatbot, helpdesk bot, tool use demo.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Shop support agent</h1>
+    <p>The agent looks up orders and prepares refunds. You are the shop owner, and only you can release the money.</p>
+    <p id="mode" role="status">Connecting to Claude</p>
+  </div>
+  <svg viewBox="0 0 220 170" role="img" aria-label="A blue ceramic mug with a crack">
+    <path d="M150 62h22a30 30 0 0 1 0 60h-24" fill="none" stroke="#c9d6ff" stroke-width="15"/>
+    <path d="M42 40h114v82a30 30 0 0 1-30 30H72a30 30 0 0 1-30-30z" fill="#5f82ff"/>
+    <path d="M124 40h32v82a30 30 0 0 1-30 30h-18a30 30 0 0 0 16-30z" fill="#4365df"/>
+    <ellipse cx="99" cy="40" rx="57" ry="11" fill="#c9d6ff"/><ellipse cx="99" cy="42" rx="47" ry="7" fill="#1b3390"/>
+    <path d="M76 50l12 20-13 14 17 18-8 16" fill="none" stroke="#ffd9cc" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>
+</header>
+<main>
+  <section class="talk">
+    <div class="bar"><h2>Customer chat</h2><button id="reset" type="button">New chat</button></div>
+    <div id="chat" aria-live="polite"></div>
+    <div id="approval" hidden>
+      <strong id="refund"></strong>
+      <div><button id="approve" type="button">Approve refund</button><button id="decline" type="button">Decline</button></div>
+    </div>
+    <div id="examples" aria-label="Sample messages"></div>
+    <form id="form">
+      <input id="message" aria-label="Message from the customer" autocomplete="off" maxlength="1000">
+      <button id="send">Send</button><button id="stop" type="button" hidden>Stop</button>
+    </form>
+  </section>
+  <section>
+    <h2>What the agent did</h2>
+    <ol id="steps"></ol>
+  </section>
+  <section class="wide">
+    <h2>Orders in the practice shop</h2>
+    <div class="scroll"><table><thead><tr><th>Order</th><th>Email</th><th>Delivery</th><th>Refunded</th></tr></thead><tbody id="orders"></tbody></table></div>
+    <p class="small">All orders and customers are made up. Refunds are allowed up to 30 days after delivery.</p>
+  </section>
+  <section class="wide">
+    <h2>Test the agent</h2>
+    <p class="small" id="testnote"></p>
+    <ul id="tests"></ul>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
