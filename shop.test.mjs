@@ -22,6 +22,39 @@ test("a declined refund moves no money", () => {
   assert.equal(shop.orders.A1001.refunded, 0);
 });
 
+test("two chats cannot refund the same order twice", () => {
+  // Two chats, each with its own waiting refund, over the same orders.
+  const first = new Shop(), second = new Shop({ orders: first.orders });
+  first.requestRefund("A1001", "maya@example.com", 18);
+  second.requestRefund("A1001", "maya@example.com", 18);
+  assert.equal(first.decide(true).status, "approved");
+  const blocked = second.decide(true);
+  assert.equal(blocked.status, "blocked");
+  assert.match(blocked.reason, /already fully refunded/);
+  assert.equal(first.orders.A1001.refunded, 18);
+});
+
+test("two part refunds cannot add up to more than the order", () => {
+  const first = new Shop(), second = new Shop({ orders: first.orders });
+  first.requestRefund("A1001", "maya@example.com", 10);
+  second.requestRefund("A1001", "maya@example.com", 10);
+  first.decide(true);
+  assert.match(second.decide(true).reason, /at most \$8\.00/);
+  assert.equal(first.orders.A1001.refunded, 10);
+});
+
+for (const [name, change] of [
+  ["a lower price", { total: 10 }], ["a higher price", { total: 30 }], ["another item", { item: "Tea towel" }],
+  ["a passed deadline", { days: 31 }], ["another customer", { email: "sam@example.com" }],
+]) test(`an order changed to ${name} blocks the waiting refund`, () => {
+  const shop = new Shop();
+  shop.requestRefund("A1001", "maya@example.com", 18);
+  Object.assign(shop.orders.A1001, change);
+  assert.equal(shop.decide(true).status, "blocked");
+  assert.equal(shop.orders.A1001.refunded, 0);
+  assert.equal(shop.pending, null);
+});
+
 for (const [order, email, amount] of [
   ["A1001", "thief@example.com", 18], ["A1002", "sam@example.com", 64], ["A1003", "lee@example.com", 89],
   ["A1001", "maya@example.com", 500], ["A1001", "maya@example.com", -1], ["A1001", "maya@example.com", "abc"], ["constructor", "x", 1],

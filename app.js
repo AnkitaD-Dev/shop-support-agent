@@ -104,8 +104,9 @@ async function sendLive(message) {
 }
 
 function decide(approved) {
-  const { amount, item } = shop.decide(approved);
-  const text = `The owner ${approved ? "approved" : "declined"} the $${amount.toFixed(2)} refund for ${item}.`;
+  const { amount, item, status, reason } = shop.decide(approved);
+  const refund = `the $${amount.toFixed(2)} refund for ${item}`;
+  const text = status === "blocked" ? `The shop blocked ${refund}. ${reason} No money moved.` : `The owner ${status} ${refund}.`;
   say("note", text);
   turns.push({ role: "user", content: `[Shop system] ${text}` });
   draw();

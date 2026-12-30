@@ -33,8 +33,8 @@ export class Shop {
     return { id, ...order };
   }
 
-  // Checks the rules, then puts the refund in front of the owner. No money moves here.
-  requestRefund(orderId, email, amount) {
+  // The refund rules. They run twice: when a refund is requested, and again when the owner approves it.
+  checkRefund(orderId, email, amount) {
     const order = this.getOrder(orderId, email);
     const value = Number(amount);
     const left = order.total - order.refunded;
@@ -42,18 +42,33 @@ export class Shop {
     if (order.days > REFUND_DAYS) throw new Error(`The ${REFUND_DAYS}-day refund window has passed.`);
     if (left <= 0) throw new Error("This order is already fully refunded.");
     if (!(value > 0 && value <= left)) throw new Error(`The amount must be above 0 and at most $${left.toFixed(2)}.`);
+    return { id: order.id, email: order.email, item: order.item, total: order.total, amount: value };
+  }
+
+  // Puts the refund in front of the owner. No money moves here.
+  requestRefund(orderId, email, amount) {
+    const refund = this.checkRefund(orderId, email, amount);
     if (this.pending) throw new Error("Another refund is already waiting for the owner.");
-    this.pending = { id: order.id, item: order.item, amount: value };
+    this.pending = refund;
     return "Sent to the shop owner for approval. No money has moved yet.";
   }
 
   // Only the owner's button calls this. Claude has no tool for it.
+  // The order can change while a refund waits, so an approval checks it again before any money moves.
+  // The check and the refund happen in one step here. A shop with a database would need one transaction.
   decide(approved) {
     const refund = this.pending;
     if (!refund) throw new Error("No refund is waiting.");
     this.pending = null;
-    if (approved) this.orders[refund.id].refunded += refund.amount;
-    return refund;
+    if (!approved) return { ...refund, status: "declined" };
+    try {
+      const now = this.checkRefund(refund.id, refund.email, refund.amount);
+      if (now.item !== refund.item || now.total !== refund.total) throw new Error("The order changed after this refund was requested.");
+    } catch (error) {
+      return { ...refund, status: "blocked", reason: error.message };
+    }
+    this.orders[refund.id].refunded += refund.amount;
+    return { ...refund, status: "approved" };
   }
 
   handOff(reason) {
